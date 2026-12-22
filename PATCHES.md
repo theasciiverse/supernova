@@ -99,3 +99,12 @@ to F10 for its commands). The resource editors and the installer
 - `.github/workflows/release.yml`: builds, tests and releases all of it
   on a tag.
 - `.gitignore`: build output of the above.
+
+## Windows ARM64: not built yet
+
+- Free Pascal 3.2 has no aarch64-win64 target. A pinned development
+  compiler (d0a14166, built in CI the way theasciiverse/gearhead-2 does)
+  stops on ADPAR.PAS line 168, `Events:=Events+[Num]`, with "Variable
+  identifier expected" at `Num`; 3.2.2 compiles the same line for every
+  other target. Turning off its s:=s+[x] to Include rewrite did not help.
+  Tried 2026-12-23 in two CI runs (reverted); no release came of it.
