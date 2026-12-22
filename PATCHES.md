@@ -107,7 +107,10 @@ to F10 for its commands). The resource editors and the installer
   so `asciiverse/build-windows-arm64.sh` builds the aarch64-win64 cross
   compiler and RTL of a pinned Free Pascal development commit (d0a14166,
   bootstrapped by 3.2.2, clang as the assembler; theasciiverse/gearhead-2's
-  route) and then the game with it. No source change; x64 is still built
-  with 3.2.2.
+  route) and then the game with it. That compiler rewrites
+  `Events:=Events+[Num]` (ADPAR.PAS) into an Include it then rejects, so
+  the script turns that one rewrite off in the compiler's nadd.pas before
+  building it; the game's source is unchanged. x64 is still built with
+  3.2.2.
 - macOS archives in v1.0+20141121-av.2 are carried over unchanged from
   v1.0+20141121-av.1 (Mac runners oversubscribed; no Mac-side change).
