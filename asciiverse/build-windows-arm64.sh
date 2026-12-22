@@ -23,13 +23,6 @@ if ! ls "$fpcdir"/lib/fpc/*/ppcrossa64 >/dev/null 2>&1; then
   git -C "$fpcsrc" init -q
   git -C "$fpcsrc" fetch -q --depth 1 https://gitlab.com/freepascal.org/fpc/source.git "$FPC_COMMIT"
   git -C "$fpcsrc" checkout -q FETCH_HEAD
-  # the development compiler turns s:=s+[x] on a large set into Include(s,x)
-  # and then rejects it for ADPAR.PAS's Events:=Events+[Num] ("Variable
-  # identifier expected"; 3.2.2 compiles it): keep the general set routine
-  # instead, so the game's source stays as it is (a condition that never
-  # holds there rather than a constant false, which would warn)
-  sed -i 's/^\( *\)if left\.isequal(aktassignmentnode\.left) then$/\1if left.isequal(aktassignmentnode.left) and (left.nodetype=errorn) then/' "$fpcsrc/compiler/nadd.pas"
-  grep -q 'and (left.nodetype=errorn) then$' "$fpcsrc/compiler/nadd.pas"
   make -C "$fpcsrc" -j"$(nproc)" crossall CPU_TARGET=aarch64 OS_TARGET=win64 FPC=ppcx64 OPT=-gl- >/dev/null
   make -C "$fpcsrc" crossinstall CPU_TARGET=aarch64 OS_TARGET=win64 FPC=ppcx64 INSTALL_PREFIX="$fpcdir" >/dev/null
 fi
