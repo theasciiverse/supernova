@@ -100,11 +100,18 @@ to F10 for its commands). The resource editors and the installer
   on a tag.
 - `.gitignore`: build output of the above.
 
-## Windows ARM64: not built yet
+## Windows ARM64
 
-- Free Pascal 3.2 has no aarch64-win64 target. A pinned development
-  compiler (d0a14166, built in CI the way theasciiverse/gearhead-2 does)
-  stops on ADPAR.PAS line 168, `Events:=Events+[Num]`, with "Variable
-  identifier expected" at `Num`; 3.2.2 compiles the same line for every
-  other target. Turning off its s:=s+[x] to Include rewrite did not help.
-  Tried 2026-12-23 in two CI runs (reverted); no release came of it.
+- v1.0+20141121-av.2 adds a native Windows ARM64 build
+  (aarch64-pc-windows-gnu): Free Pascal 3.2 has no aarch64-win64 target,
+  so `asciiverse/build-windows-arm64.sh` builds the aarch64-win64 cross
+  compiler and RTL of a pinned Free Pascal development commit (d0a14166,
+  bootstrapped by 3.2.2, clang as the assembler; theasciiverse/gearhead-2's
+  route) and then the game with it. x64 is still built with 3.2.2.
+- That compiler rejects `Events:=Events+[Num]` in `src/ADPAR.PAS` (line
+  168, procedure Add) with "Variable identifier expected", so the line
+  reads `{$IF DEFINED(WIN64) AND DEFINED(CPUAARCH64)} Include(Events, Num)
+  {$ELSE} Events:=Events+[Num] {$ENDIF}`: the same set addition, and every
+  other target compiles the original statement.
+- macOS archives in v1.0+20141121-av.2 are carried over unchanged from
+  v1.0+20141121-av.1 (Mac runners oversubscribed; no Mac-side change).

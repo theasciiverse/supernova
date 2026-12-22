@@ -165,7 +165,7 @@ function  En(Num:byte):boolean;
  begin if Num in Events then En:=true else En:=false end;
 
 procedure Add(Num:byte);
- begin Events:=Events+[Num] end;
+ begin {$IF DEFINED(WIN64) AND DEFINED(CPUAARCH64)} Include(Events, Num) {$ELSE} Events:=Events+[Num] {$ENDIF} end;
 
 procedure Min(Num:byte);
  begin Events:=Events-[Num] end;

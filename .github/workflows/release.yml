@@ -7,7 +7,8 @@
 #
 # Free Pascal 3.2.2 throughout. Linux: Ubuntu's fp-compiler, static by
 # default. macOS: the official intelarm64 package, on a runner of each
-# architecture. Windows: cross-built on Linux with Ubuntu's win64 units.
+# architecture. Windows: cross-built on Linux with Ubuntu's win64 units
+# (x64) or a Free Pascal development compiler built from source (ARM64).
 # Each build plays a few turns in a pseudo-terminal (asciiverse/smoke.py).
 
 name: release
@@ -61,6 +62,10 @@ jobs:
           path: dist/*
 
   macos:
+    # off while GitHub's Mac runners are oversubscribed: macos-carry brings
+    # the last release's macOS archives instead; set this back to true and
+    # put macos for macos-carry in release's needs to build them again
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -111,6 +116,25 @@ jobs:
           name: ${{ matrix.target }}
           path: dist/*
 
+  macos-carry:
+    # carries the macOS archives of $MAC_FROM over unchanged (this release
+    # changes nothing on the Mac side)
+    runs-on: ubuntu-24.04
+    env:
+      MAC_FROM: v1.0+20141121-av.1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the previous macOS archives
+        run: |
+          mkdir -p dist
+          gh release download "$MAC_FROM" -R "$GITHUB_REPOSITORY" -p '*-apple-darwin*' -D dist
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-darwin
+          path: dist/*
+
   windows:
     runs-on: ubuntu-24.04
     env:
@@ -133,8 +157,36 @@ jobs:
           name: ${{ env.TARGET }}
           path: dist/*
 
+  # ARM64: Free Pascal 3.2 has no aarch64-win64 target, so a pinned
+  # development compiler is built from source here, then the game
+  # (asciiverse/build-windows-arm64.sh, gearhead-2's route)
+  windows-arm64:
+    runs-on: ubuntu-24.04
+    env:
+      TARGET: aarch64-pc-windows-gnu
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.sha }}
+
+      - name: Build and package
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fpc clang llvm zip >/dev/null
+          sh asciiverse/build-windows-arm64.sh
+          file out/supernova.exe
+          # system DLLs only
+          llvm-objdump -p out/supernova.exe | grep 'DLL Name'
+          ! llvm-objdump -p out/supernova.exe | grep 'DLL Name' | grep -v -i -E 'kernel32|user32|advapi32|oleaut32|msvcrt|api-ms-win-'
+          asciiverse/package.sh $TARGET
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.TARGET }}
+          path: dist/*
+
   release:
-    needs: [linux, macos, windows]
+    needs: [linux, macos-carry, windows, windows-arm64]
     if: ${{ !cancelled() && (inputs.tag || github.ref_type == 'tag') }}
     runs-on: ubuntu-24.04
     steps:
@@ -153,5 +205,5 @@ jobs:
         run: |
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Supernova $TAG" \
-                 --notes "Supernova, Scott Miller's 1987 text adventure, from Jason Self's free-software revival, built for the Asciiverse catalog: Linux, macOS and Windows. Changes: see PATCHES.md."
+                 --notes "Supernova, Scott Miller's 1987 text adventure, from Jason Self's free-software revival, built for the Asciiverse catalog: Linux, macOS and Windows (x64 and ARM64). Changes: see PATCHES.md."
           gh release upload "$TAG" dist/* -R "$GITHUB_REPOSITORY" --clobber
